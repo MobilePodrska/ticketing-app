@@ -1,0 +1,404 @@
+/* ==========================================================================
+   ME Support Desk — styles.css
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Base / layout
+   -------------------------------------------------------------------------- */
+
+body {
+  background: linear-gradient(180deg, #eef2f7, #dde6f3);
+}
+
+:root{
+  --brand-1: #1f4f8a;
+  --brand-2: #2a67b5;
+  --glass-bg: rgba(255, 255, 255, 0.14);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+}
+
+/* Card look */
+.app-card {
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+}
+
+/* Muted text helper */
+.muted {
+  color: #6c757d;
+}
+
+/* --------------------------------------------------------------------------
+   Badges
+   -------------------------------------------------------------------------- */
+
+.badge-soft {
+  background: rgba(13, 110, 253, 0.08);
+  color: #0d6efd;
+}
+
+/* Puls badge (blago) */
+@keyframes softPulse {
+  0%   { transform: scale(1); opacity: 1; }
+  50%  { transform: scale(1.06); opacity: 0.92; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.badge-pulse {
+  animation: softPulse 1.6s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   Navbar (enterprise glass: cleaner + crisper)
+   -------------------------------------------------------------------------- */
+
+.navbar-app{
+  /* soft SaaS gradient */
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+
+  /* glass (subtle) */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  border-bottom: 1px solid rgba(255,255,255,.22) !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+  position: sticky;
+  top: 0;
+  z-index: 1030; /* iznad contenta */
+}
+
+/* premium glass highlight */
+.navbar-app::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background: linear-gradient(
+    180deg,
+    rgba(255,255,255,.16),
+    rgba(255,255,255,0)
+  );
+}
+
+/* Typography on glass */
+.navbar-app .navbar-brand,
+.navbar-app .navbar-brand span{
+  color:#fff !important;
+}
+
+.navbar-app .muted{
+  color: rgba(255,255,255,.88) !important;
+}
+
+.navbar-brand span{
+  transition: all .25s ease;
+}
+
+.navbar-brand:hover span{
+  letter-spacing: 1px;
+  opacity: .93;
+}
+
+.navbar-brand:hover{
+  transform: translateY(-1px);
+}
+
+/* Button on glass */
+.navbar-app .btn-outline-secondary{
+  color: rgba(255,255,255,.96);
+  border-color: rgba(255,255,255,.60);
+  background: rgba(255,255,255,.08);
+}
+
+.navbar-app .btn-outline-secondary:hover{
+  color:#fff;
+  border-color: rgba(255,255,255,.90);
+  background: rgba(255,255,255,.16);
+}
+
+
+/* --------------------------------------------------------------------------
+   Sidebar (same glass + better list spacing)
+   -------------------------------------------------------------------------- */
+
+.sidebar-card{
+  position: sticky;
+  top: 88px;
+
+  background: linear-gradient(180deg, var(--brand-1), var(--brand-2));
+  border: 1px solid rgba(255,255,255,.20);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+
+  /* glass (subtle) */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  position: sticky;
+  top: 88px;
+  border-radius: 16px;     /* da se ::before reže */
+  background-clip: padding-box;
+}
+
+/* premium glass highlight */
+.sidebar-card::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background: linear-gradient(
+    180deg,
+    rgba(255,255,255,.14),
+    rgba(255,255,255,0)
+  );
+}
+
+/* Sidebar links */
+.sidebar-card .list-group-item{
+  background: transparent;
+  border: 0;
+  color: rgba(255,255,255,.93);
+
+  border-radius: 12px;
+  margin: 4px 8px;
+  padding: 10px 12px;
+}
+
+.sidebar-card .list-group-item:hover{
+  background: rgba(255,255,255,.14);
+  color:#fff;
+}
+
+.sidebar-card .list-group-item.active{
+  background: rgba(255,255,255,.22);
+  color:#fff;
+  font-weight: 600;
+}
+
+/* Badges — clearer contrast */
+.sidebar-card .badge{
+  font-weight: 700;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+}
+
+/* neutral badges -> consistent glass pill */
+.sidebar-card .badge.bg-secondary,
+.sidebar-card .badge.bg-info,
+.sidebar-card .badge.bg-primary,
+.sidebar-card .badge.bg-dark{
+  background: rgba(255,255,255,.22) !important;
+  color:#fff !important;
+}
+
+/* Open badge stays stronger */
+.sidebar-card .badge.bg-danger{
+  background: rgba(255, 65, 86, .90) !important;
+  color:#fff !important;
+}
+
+/* --------------------------------------------------------------------------
+   Filters bar
+   -------------------------------------------------------------------------- */
+
+.filters-bar{
+  position: sticky;
+  top: 74px;          /* ispod navbara; po potrebi 70–90px */
+  z-index: 1020;
+
+  /* isti look kao navbar/sidebar */
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* malo bolja čitljivost labela/inputa na plavom */
+.filters-bar .form-label,
+.filters-bar .form-check-label,
+.filters-bar .muted{
+  color: rgba(255,255,255,.90) !important;
+}
+
+.filters-bar .form-control,
+.filters-bar .form-select{
+  background: rgba(255,255,255,.92);
+  border-color: rgba(255,255,255,.55);
+}
+
+/* --------------------------------------------------------------------------
+   Email rendering (HTML + plain text)
+   -------------------------------------------------------------------------- */
+
+.email-html {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.email-html img {
+  max-width: 100%;
+  height: auto;
+}
+
+.email-html table {
+  max-width: 100%;
+  margin: 6px 0 !important;
+}
+
+.email-html p {
+  margin: 0 0 6px 0 !important;
+}
+
+.email-html div {
+  margin: 0 !important;
+}
+
+.email-html br {
+  line-height: 1.2;
+}
+
+.email-text {
+  white-space: normal;
+}
+
+/* --------------------------------------------------------------------------
+   New ticket notification (ME Toast)
+   -------------------------------------------------------------------------- */
+
+.toast.me-toast{
+  min-width: 420px;
+  max-width: 520px;
+  padding: 14px 16px;
+
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+  color: #fff;
+
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 18px;
+
+  box-shadow: 0 22px 55px rgba(0,0,0,.35);
+}
+
+.me-toast-icon{
+  font-size: 22px;
+  line-height: 1;
+  margin-top: 2px;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,.25));
+}
+
+.me-toast-title{
+  font-weight: 800;
+  letter-spacing: .2px;
+  font-size: 15px;
+  margin-bottom: 2px;
+}
+
+.me-toast-text{
+  font-size: 14px;
+  opacity: .95;
+}
+
+.me-toast-btn{
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+/* close X na tamnoj pozadini */
+.toast.me-toast .btn-close{
+  filter: invert(1);
+  opacity: .95;
+}
+
+/* slide-in efekt */
+.toast-container .toast{
+  transform: translateX(40px);
+  opacity: 0;
+  transition: all .35s ease;
+}
+
+.toast-container .toast.show{
+  transform: translateX(0);
+  opacity: 1;
+}
+
+@media print {
+
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm 14mm;
+  }
+
+  html, body {
+    background: #fff !important;
+  }
+
+  /* sakrij navigaciju i UI elemente */
+  nav,
+  .sidebar-card,
+  .filters-bar,
+  .btn,
+  .form-control,
+  .form-select,
+  form,
+  script {
+    display: none !important;
+  }
+
+  /* sakrij reply UI + debug */
+  #reply-box,
+  #btn-reply,
+  #btn-reply-all,
+  #btn-cancel-reply,
+  .alert {
+    display: none !important;
+  }
+
+  /* sakrij desni stupac (Akcije + interna bilješka) */
+  .col-lg-5 {
+    display: none !important;
+  }
+
+  /* proširi sadržaj */
+  .col-lg-7 {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+  }
+
+  /* ukloni web styling koji smeta printu */
+  body {
+    background: #fff !important;
+  }
+
+  main.container-fluid {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* kartice kao “papir” */
+  .app-card {
+    box-shadow: none !important;
+    border: 1px solid #e6e6e6 !important;
+    border-radius: 10px !important;
+  }
+
+  /* email html u printu da bude maksimalno čitljiv */
+  .email-html {
+    border: 1px solid #e6e6e6 !important;
+    background: #fff !important;
+  }
+
+  /* print header (logo) */
+  .print-header {
+    display: block !important;
+  }
+}
+

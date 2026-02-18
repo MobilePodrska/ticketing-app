@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}ME Support Desk{% endblock %}</title>
+  {% load static %}
+  <!-- Bootstrap 5 (free) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+
+<link rel="icon" href="{% static 'logo/favicon.ico' %}">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-app">
+  <div class="container d-flex align-items-center justify-content-between">
+
+  <!-- LIJEVO: Logo + naziv -->
+  <a class="navbar-brand d-flex align-items-center gap-3 mb-0" href="/">
+    <img src="{% static 'logo/me.png' %}" alt="Mobile Ekspert" style="height:34px;">
+
+    <div class="d-flex flex-column lh-sm">
+      <span style="font-weight:600; letter-spacing:.4px; font-size:15px;">
+        ME Support Desk
+      </span>
+      <span style="font-size:12px; opacity:.75;">
+        podrska@mobile-ekspert.net
+      </span>
+    </div>
+  </a>
+
+  <!-- SREDINA: Broj otvorenih ticketa -->
+  {% if open_count %}
+  <div class="text-center">
+    <span class="badge rounded-pill bg-danger px-3 py-2 fs-6 shadow-sm badge-pulse">
+      {{ open_count }} otvorenih
+    </span>
+  </div>
+  {% endif %}
+
+  <!-- DESNO: User info -->
+  <div class="d-flex gap-2 align-items-center">
+    {% if user.is_authenticated %}
+      <span class="small muted">
+        Prijavljen: <strong>{{ user.username }}</strong>
+      </span>
+      <form method="post" action="/accounts/logout/">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary btn-sm">Odjava</button>
+      </form>
+    {% else %}
+      <a class="btn btn-primary btn-sm" href="/accounts/login/">Prijava</a>
+    {% endif %}
+  </div>
+
+</div>
+</nav>
+
+<main class="container-fluid my-4">
+  {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+        <div class="alert alert-info mb-2">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="row g-3">
+    {% if user.is_authenticated %}
+    <aside class="col-12 col-lg-3 col-xl-2">
+      <div class="card app-card sidebar-card">
+        <div class="card-body p-2">
+          <div class="list-group list-group-flush">
+
+            <a href="/?bucket=all"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if bucket == 'all' %}active{% endif %}">
+              🗂️ All tickets
+              <span class="badge bg-secondary rounded-pill">{{ sidebar_counts.all }}</span>
+            </a>
+
+            <a href="/?bucket=open"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if bucket == 'open' %}active{% endif %}">
+              🔴 Open
+              <span class="badge bg-danger rounded-pill {% if sidebar_counts.open %}badge-pulse{% endif %}">{{ sidebar_counts.open }}</span>
+            </a>
+
+            <a href="/?bucket=waiting"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if bucket == 'waiting' %}active{% endif %}">
+              ⏳ Waiting customer
+              <span class="badge bg-info rounded-pill">{{ sidebar_counts.waiting }}</span>
+            </a>
+
+            <a href="/?bucket=mine"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if bucket == 'mine' %}active{% endif %}">
+              👤 Mine
+              <span class="badge bg-primary rounded-pill">{{ sidebar_counts.mine }}</span>
+            </a>
+
+            <a href="/?bucket=closed"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if bucket == 'closed' %}active{% endif %}">
+              ✅ Closed
+              <span class="badge bg-dark rounded-pill">{{ sidebar_counts.closed }}</span>
+            </a>
+
+            <hr class="my-2 opacity-50">
+
+            <a href="{% url 'tickets:operations' %}"
+               class="list-group-item list-group-item-action">
+              👉 Support Dashboard
+            </a>
+
+            <a href="{% url 'tickets:contacts_list' %}"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+              👥 Address Book
+              <span class="badge bg-secondary rounded-pill">CRM</span>
+            </a>
+
+            <hr class="my-2 opacity-50">
+
+            <a href="{% url 'tickets:cjenici' %}"
+               target="_blank"
+               rel="noopener"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+              📊 CJENICI
+              <span class="badge bg-light text-dark">↗</span>
+            </a>
+            <hr class="my-2 opacity-50">
+
+            <a href="{{ audatex_cae_url }}"
+               target="_blank"
+               rel="noopener"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+              CAE
+              <span class="badge bg-light text-dark">↗</span>
+            </a>
+
+            <a href="{{ audatex_ct_url }}"
+               target="_blank"
+               rel="noopener"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+              CT
+              <span class="badge bg-light text-dark">↗</span>
+            </a>
+
+            <a href="{{ audatex_int1_url }}"
+               target="_blank"
+               rel="noopener"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+              INT1
+              <span class="badge bg-light text-dark">↗</span>
+            </a>
+
+            <a href="{{ audatex_prod_url }}"
+               target="_blank"
+               rel="noopener"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+              PROD
+              <span class="badge bg-light text-dark">↗</span>
+            </a>
+
+          </div>
+        </div>
+      </div>
+    </aside>
+    {% endif %}
+
+    <section class="{% if user.is_authenticated %}col-12 col-lg-9 col-xl-10{% else %}col-12{% endif %}">
+      {% block content %}{% endblock %}
+    </section>
+  </div>
+</main>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 2000;">
+  <div id="new-ticket-toast"
+       class="toast align-items-center me-toast"
+       role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">
+        <div class="d-flex align-items-start gap-2">
+          <div class="me-toast-icon" aria-hidden="true">🔔</div>
+          <div>
+            <div class="me-toast-title">Novi ticket</div>
+            <div class="me-toast-text" id="toast-ticket-text"></div>
+            <div class="mt-2 d-flex gap-2">
+              <a id="toast-open-link" href="#" target="_blank" rel="noopener"
+                 class="btn btn-light btn-sm me-toast-btn">
+                Otvori ticket
+              </a>
+              <button type="button" class="btn btn-outline-light btn-sm me-toast-btn"
+                      data-bs-dismiss="toast">
+                Zatvori
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+<script>
+(function () {
+  // samo kad je user logiran
+  const isAuth = {{ user.is_authenticated|yesno:"true,false" }};
+  if (!isAuth) return;
+
+  const toastEl = document.getElementById("new-ticket-toast");
+  const toastText = document.getElementById("toast-ticket-text");
+  const toastOpenLink = document.getElementById("toast-open-link");
+
+  if (!toastEl || !toastText) return;
+
+  const toast = new bootstrap.Toast(toastEl, { delay: 6000 });
+
+  let lastSeenId = Number(localStorage.getItem("lastSeenTicketId") || "0");
+
+  function playBeep() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+
+      o.type = "sine";
+      o.frequency.value = 880; // A5
+      g.gain.value = 0.08;
+
+      o.connect(g);
+      g.connect(ctx.destination);
+
+      o.start();
+      setTimeout(() => {
+        o.stop();
+        ctx.close();
+      }, 160);
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  async function checkNewTickets() {
+    try {
+      const res = await fetch("{% url 'tickets:notify_state' %}", { credentials: "same-origin" });
+      if (!res.ok) return;
+
+      const data = await res.json();
+      const lastId = Number(data.last_id || 0);
+
+      if (lastSeenId === 0) {
+        // prva inicijalizacija – ne spamaj toastom
+        lastSeenId = lastId;
+        localStorage.setItem("lastSeenTicketId", String(lastSeenId));
+        return;
+      }
+
+      if (lastId > lastSeenId) {
+        toastText.textContent = `#${lastId} — ${data.title || ""}`;
+
+        // Postavi link za "Otvori ticket"
+        if (toastOpenLink) {
+          toastOpenLink.href = `/ticket/${lastId}/`;
+        }
+
+        // Zvuk + toast
+        playBeep();
+        toast.show();
+
+        lastSeenId = lastId;
+        localStorage.setItem("lastSeenTicketId", String(lastSeenId));
+
+        // Auto refresh da se ticket vidi odmah
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // provjeri svakih 25s
+  setInterval(checkNewTickets, 25000);
+})();
+</script>
+

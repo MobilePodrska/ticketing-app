@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}#{{ ticket.id }} – {{ ticket.title|truncatechars:40 }} | ME Support Desk{% endblock %}
+
+{% block content %}
+    <div class="print-header d-none d-print-block mb-3">
+  {% load static %}
+  <div class="d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <img src="{% static 'logo/me.png' %}" alt="Mobile Ekspert" style="height:36px;">
+      <div>
+        <div style="font-weight:700; font-size:14px;">ME Support Desk</div>
+        <div class="muted" style="font-size:12px;">podrska@mobile-ekspert.net</div>
+      </div>
+    </div>
+    <div style="font-size:12px;" class="muted">
+      Ispis: {% now "d.m.Y H:i" %}
+    </div>
+  </div>
+  <hr class="mt-3 mb-0">
+</div>
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <div class="muted mb-1">
+      <a href="/" class="text-decoration-none">&larr; Natrag na listu ticketa</a>
+    </div>
+    <h1 class="h3 mb-1">#{{ ticket.id }} — {{ ticket.title }}</h1>
+    <div class="muted">
+      Status: <span class="badge badge-soft">{{ ticket.get_status_display }}</span>
+      &nbsp;•&nbsp; Prioritet: <span class="badge text-bg-secondary">{{ ticket.get_priority_display }}</span>
+      &nbsp;•&nbsp; Dodijeljeno:
+      <strong>{% if ticket.assigned_to %}{{ ticket.assigned_to.username }}{% else %}-{% endif %}</strong>
+    </div>
+  </div>
+
+  <!-- DESNA STRANA -->
+  <div>
+    <button onclick="window.print()"
+            class="btn btn-outline-secondary btn-sm">
+      Ispis / PDF
+    </button>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="card app-card mb-3">
+      <div class="card-body p-4">
+        <h2 class="h5">OPIS</h2>
+        {% if ticket.source == "email" %}
+          <div class="muted mb-2">
+            <div><strong>Customer:</strong> {{ ticket.customer_name }} &lt;{{ ticket.customer_email }}&gt;</div>
+            {% if ticket.received_at %}<div><strong>Received:</strong> {{ ticket.received_at|date:"d.m.Y H:i" }}</div>{% endif %}
+          </div>
+        {% elif ticket.description %}
+          <p class="mb-0">{{ ticket.description|linebreaksbr }}</p>
+        {% else %}
+          <p class="mb-0 muted">Nema opisa.</p>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <div class="card app-card">
+      <div class="card-body p-4">
+        <h2 class="h5 mb-3">RAZGOVOR</h2>
+
+        {% if ticket.customer_email %}
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="small muted">
+              Odgovori:
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-success btn-sm" id="btn-reply">
+                Reply
+              </button>
+              <button type="button" class="btn btn-outline-success btn-sm" id="btn-reply-all">
+                Reply all
+              </button>
+            </div>
+          </div>
+
+          <div id="reply-box" class="border rounded-3 p-3 mb-3" style="display:none;">
+            <div class="small muted mb-2">
+              <div><strong>To:</strong> <span id="reply-to">{{ ticket.customer_email }}</span></div>
+              <div id="reply-cc-row" style="display:none;"><strong>Cc:</strong> <span id="reply-cc"></span></div>
+              <div><strong>Subject:</strong> Re: {{ ticket.title }}</div>
+            </div>
+
+            <form method="post" action="{% url 'tickets:reply_customer' ticket.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="mode" id="reply-mode" value="reply">
+              <input type="hidden" name="cc" id="reply-cc-input" value="">
+
+              <!-- Quill CSS (stavi jednom, može ostati ovdje u templateu) -->
+                <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+
+                <!-- Hidden field koji šaljemo backendu -->
+                <input type="hidden" name="html" id="reply-html-input">
+
+                <div class="mb-2">
+                  <div id="reply-editor" style="height: 260px;"></div>
+                </div>
+
+                <!-- Quill JS -->
+                <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+
+              <div class="d-flex gap-2">
+                <button class="btn btn-success">Pošalji</button>
+                <button type="button" class="btn btn-outline-secondary" id="btn-cancel-reply">Odustani</button>
+              </div>
+            </form>
+          </div>
+
+          <script>
+            (function () {
+              const box = document.getElementById("reply-box");
+              const btnReply = document.getElementById("btn-reply");
+              const btnReplyAll = document.getElementById("btn-reply-all");
+              const btnCancel = document.getElementById("btn-cancel-reply");
+
+              const mode = document.getElementById("reply-mode");
+              const ccRow = document.getElementById("reply-cc-row");
+              const ccSpan = document.getElementById("reply-cc");
+              const ccInput = document.getElementById("reply-cc-input");
+
+              const replyAllCc = "{{ reply_all_cc|default:''|escapejs }}";
+              const signatureHtml = "{{ reply_signature_html|default:''|safe|escapejs }}";
+
+              let quill = null;
+
+              function ensureQuill() {
+                if (quill) return;
+
+                quill = new Quill('#reply-editor', {
+                  theme: 'snow',
+                  placeholder: 'Upiši odgovor...',
+                  modules: {
+                    toolbar: [
+                      [{ 'header': [1, 2, false] }],
+                      ['bold', 'italic', 'underline'],
+                      [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                      ['link'],
+                      ['clean']
+                    ]
+                  }
+                });
+
+                // prije slanja, spremi HTML iz Quilla u hidden input
+                const form = box.querySelector("form");
+                form.addEventListener("submit", function () {
+                  document.getElementById("reply-html-input").value = quill.root.innerHTML;
+                });
+              }
+
+              function setInitialBodyOnce() {
+                  const txt = quill.getText().trim();
+                  if (!txt) {
+                    quill.clipboard.dangerouslyPasteHTML(0, `<p><br></p>`);
+                    quill.setSelection(0, 0);
+                  }
+                }
+
+              function openReply(isAll) {
+                box.style.display = "block";
+                mode.value = isAll ? "reply_all" : "reply";
+
+                if (isAll && replyAllCc) {
+                  ccRow.style.display = "block";
+                  ccSpan.textContent = replyAllCc;
+                  ccInput.value = replyAllCc;
+                } else {
+                  ccRow.style.display = "none";
+                  ccSpan.textContent = "";
+                  ccInput.value = "";
+                }
+
+                // bitno: init Quill tek kad je box vidljiv
+                ensureQuill();
+                setInitialBodyOnce();
+
+                setTimeout(() => quill.focus(), 50);
+              }
+
+              btnReply?.addEventListener("click", () => openReply(false));
+              btnReplyAll?.addEventListener("click", () => openReply(true));
+
+              btnCancel?.addEventListener("click", () => {
+                box.style.display = "none";
+              });
+            })();
+            </script>
+
+        {% else %}
+          <div class="small muted mb-3">
+            Ovaj ticket nema customer email pa se ne može poslati reply.
+          </div>
+        {% endif %}
+
+
+        {% for c in comments %}
+          <div class="mb-3 pb-3 border-bottom">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  {% if c.is_internal %}
+                    <span class="badge text-bg-warning">Internal</span>
+                  {% else %}
+                    {% if c.direction == "in" %}
+                      <span class="badge text-bg-secondary">Customer</span>
+                    {% else %}
+                      <span class="badge text-bg-primary">Outgoing</span>
+                    {% endif %}
+                  {% endif %}
+
+                  <div class="fw-semibold mt-1">
+                    {% if c.sender_name or c.sender_email %}
+                      {{ c.sender_name }} {% if c.sender_email %}&lt;{{ c.sender_email }}&gt;{% endif %}
+                    {% else %}
+                      {{ c.author.username }}
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div class="small muted">
+                  {% if c.received_at %}
+                    {{ c.received_at|date:"d.m.Y H:i" }}
+                  {% else %}
+                    {{ c.created_at|date:"d.m.Y H:i" }}
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="mt-2">
+                {% if c.body_html %}
+                  <div class="email-html">{{ c.body_html|safe }}</div>
+                {% else %}
+                  <div class="email-text">
+                    {% if c.body_text %}
+                      {{ c.body_text|linebreaksbr }}
+                    {% else %}
+                      {{ c.body|linebreaksbr }}
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+        {% empty %}
+          <div class="muted">Još nema poruka.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card app-card mt-3">
+      <div class="card-body">
+        <h5 class="mb-3">Audit log</h5>
+
+        {% if audit_logs %}
+          <ul class="list-group list-group-flush">
+            {% for a in audit_logs %}
+              <li class="list-group-item d-flex justify-content-between align-items-start">
+                <div>
+                  <div class="fw-semibold">
+                    {{ a.field }}: {{ a.old_value }} → {{ a.new_value }}
+                  </div>
+                  <div class="small muted">
+                    {% if a.actor %}{{ a.actor.username }}{% else %}system{% endif %}
+                    · {{ a.action }}
+                  </div>
+                </div>
+                <div class="small muted">{{ a.created_at|date:"d.m.Y H:i" }}</div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="muted">Još nema promjena.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="card app-card">
+      <div class="card-body p-4">
+          <div class="mb-3">
+              <h2 class="h5 mb-2">Akcije</h2>
+
+              <div class="d-flex gap-2 mb-2">
+                {% if ticket.assigned_to and ticket.assigned_to.id == user.id %}
+                  <span class="badge text-bg-success align-self-center">Dodijeljeno tebi</span>
+                {% else %}
+                  <form method="post" action="{% url 'tickets:assign_to_me' ticket.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-primary btn-sm">Assign to me</button>
+                  </form>
+                {% endif %}
+              </div>
+
+              <form method="post" action="{% url 'tickets:update' ticket.id %}" class="row g-2">
+                {% csrf_token %}
+                <div class="col-12">
+                  <label class="form-label small muted mb-1">Status</label>
+                  <select class="form-select form-select-sm" name="status">
+                    {% for val, label in ticket.Status.choices %}
+                      <option value="{{ val }}" {% if ticket.status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label small muted mb-1">Prioritet</label>
+                  <select class="form-select form-select-sm" name="priority">
+                    {% for val, label in ticket.Priority.choices %}
+                      <option value="{{ val }}" {% if ticket.priority == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="col-12">
+                  <button class="btn btn-primary btn-sm w-100">Spremi promjene</button>
+                </div>
+              </form>
+
+            </div>
+
+        <h2 class="h5 mb-3">Interna bilješka</h2>
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <textarea class="form-control" name="body" rows="6" placeholder="Upiši internu bilješku..."></textarea>
+          </div>
+          <button class="btn btn-primary w-100">Spremi komentar</button>
+        </form>
+        <div class="small muted mt-3">
+          (Interni komentari ostaju ovdje. Odgovor customeru ide preko “Odgovori”.)
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

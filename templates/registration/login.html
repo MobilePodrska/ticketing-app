@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Login | ME Support Desk{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-6 col-lg-5">
+    <div class="card app-card">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-1">Prijava</h1>
+        <p class="muted mb-4">Ulogiraj se kako bi pristupio ticketima.</p>
+
+        {% if form.errors %}
+          <div class="alert alert-danger">Neispravan username ili lozinka.</div>
+        {% endif %}
+
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input class="form-control" type="text" name="username" autofocus required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Lozinka</label>
+            <input class="form-control" type="password" name="password" required>
+          </div>
+
+          <button class="btn btn-primary w-100">Prijavi se</button>
+        </form>
+
+        <div class="mt-3 small muted">
+          Admin: <a href="/admin/">/admin</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

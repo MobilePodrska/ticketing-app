@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}
+{% if open_count %}({{ open_count }}) {% endif %}Dashboard | ME Support Desk
+{% endblock %}
+
+{% block content %}
+
+<div class="card app-card mb-3 filters-bar">
+  <div class="card-body p-3">
+    <form class="row g-2 align-items-end" method="get">
+
+      {% if customer_email %}
+        <input type="hidden" name="customer_email" value="{{ customer_email }}">
+      {% endif %}
+      <div class="col-12 col-md-4">
+        <label class="form-label small muted mb-1">Pretraga</label>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="npr. iPhone, procjena, ekran...">
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label class="form-label small muted mb-1">Status</label>
+        <select class="form-select" name="status">
+          <option value="">Svi</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label class="form-label small muted mb-1">Prioritet</label>
+        <select class="form-select" name="priority">
+          <option value="">Svi</option>
+          {% for val, label in priority_choices %}
+            <option value="{{ val }}" {% if priority == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2 d-grid">
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" value="1" id="mine" name="mine" {% if mine == "1" %}checked{% endif %}>
+          <label class="form-check-label small" for="mine">My tickets</label>
+        </div>
+        <button class="btn btn-primary">Primijeni</button>
+      </div>
+
+      {% if q or status or priority or mine == "1" %}
+        <div class="col-12">
+          <a class="small text-decoration-none" href="{% url 'tickets:list' %}?bucket={{ bucket|default:'all' }}">✕ Očisti filtere</a>
+        </div>
+      {% endif %}
+    </form>
+    {% if customer_email %}
+      <div class="mt-2 small">
+        <span class="badge text-bg-primary">
+          Kontakt: {{ customer_email }}
+        </span>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card app-card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 90px;">#</th>
+            <th>Naslov</th>
+            <th style="width: 170px;">Status</th>
+            <th style="width: 140px;">Prioritet</th>
+            <th style="width: 170px;">Dodijeljeno</th>
+            <th style="width: 200px;">Ažurirano</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in page_obj %}
+          <tr onclick="window.location='/ticket/{{ t.id }}/'" style="cursor:pointer;">
+            <td class="fw-semibold">#{{ t.id }}</td>
+            <td>
+              <div class="fw-semibold">{{ t.title }}</div>
+              <div class="small muted">Kreirao: {{ t.created_by.username }}</div>
+            </td>
+
+            <td>
+              {% if t.status == "NEW" %}
+                <span class="badge text-bg-primary">New</span>
+              {% elif t.status == "IN_PROGRESS" %}
+                <span class="badge text-bg-warning">In progress</span>
+              {% elif t.status == "WAITING_CUSTOMER" %}
+                <span class="badge text-bg-info">Waiting customer</span>
+              {% elif t.status == "RESOLVED" %}
+                <span class="badge text-bg-success">Resolved</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Closed</span>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if t.priority == "URGENT" %}
+                <span class="badge text-bg-danger">Urgent</span>
+              {% elif t.priority == "HIGH" %}
+                <span class="badge text-bg-warning">High</span>
+              {% elif t.priority == "NORMAL" %}
+                <span class="badge text-bg-secondary">Normal</span>
+              {% else %}
+                <span class="badge text-bg-light text-dark">Low</span>
+              {% endif %}
+            </td>
+
+            <td class="muted">
+              {% if t.assigned_to %}{{ t.assigned_to.username }}{% else %}-{% endif %}
+              {% if t.assigned_to and t.assigned_to.id == user.id %}
+                <span class="badge rounded-pill text-bg-success ms-2">me</span>
+              {% endif %}
+            </td>
+
+            <td class="muted">{{ t.updated_at|date:"d.m.Y H:i" }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center p-4 muted">Nema ticketa za odabrane filtere.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <div class="muted small">
+      Stranica {{ page_obj.number }} od {{ page_obj.paginator.num_pages }}
+      (ukupno {{ page_obj.paginator.count }} ticketa)
+    </div>
+
+    <nav>
+      <ul class="pagination mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page=1">&laquo;</a>
+          </li>
+          <li class="page-item">
+            <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">Prev</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+          <li class="page-item disabled"><span class="page-link">Prev</span></li>
+        {% endif %}
+
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+          </li>
+          <li class="page-item">
+            <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.paginator.num_pages }}">&raquo;</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">Next</span></li>
+          <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+{% endif %}
+
+{% endblock %}

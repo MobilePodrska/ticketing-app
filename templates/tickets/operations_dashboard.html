@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Operations | ME Support Desk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div>
+    <h1 class="h3 mb-1">Operations</h1>
+    <div class="muted">Backlog, aging i raspodjela po agentu (open ticketi).</div>
+  </div>
+
+  <div class="small muted">
+    <a class="text-decoration-none" href="{% url 'tickets:list' %}?bucket=open">Otvori listu (Open)</a>
+  </div>
+</div>
+
+<div class="row g-3">
+
+  <!-- SUMMARY -->
+  <div class="col-12 col-lg-4">
+    <div class="card app-card">
+      <div class="card-body p-4">
+        <div class="muted small mb-1">Open backlog</div>
+        <div class="display-6 fw-semibold">{{ total_open }}</div>
+
+        {% if unassigned_count %}
+          <div class="mt-2">
+            <span class="badge text-bg-warning">Ne-dodijeljeno: {{ unassigned_count }}</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- BY STATUS -->
+  <div class="col-12 col-lg-4">
+    <div class="card app-card">
+      <div class="card-body p-4">
+        <h2 class="h6 mb-3">Po statusu</h2>
+        <div class="d-flex flex-column gap-2">
+          {% for r in by_status %}
+            <div class="d-flex justify-content-between">
+              <div class="muted">{{ r.status }}</div>
+              <div class="fw-semibold">{{ r.cnt }}</div>
+            </div>
+          {% empty %}
+            <div class="muted">Nema open ticketa.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BY PRIORITY -->
+  <div class="col-12 col-lg-4">
+    <div class="card app-card">
+      <div class="card-body p-4">
+        <h2 class="h6 mb-3">Po prioritetu</h2>
+        <div class="d-flex flex-column gap-2">
+          {% for r in by_priority %}
+            <div class="d-flex justify-content-between">
+              <div class="muted">{{ r.priority }}</div>
+              <div class="fw-semibold">{{ r.cnt }}</div>
+            </div>
+          {% empty %}
+            <div class="muted">Nema open ticketa.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGING -->
+  <div class="col-12 col-lg-6">
+    <div class="card app-card">
+      <div class="card-body p-4">
+        <h2 class="h6 mb-3">Aging (po updated_at)</h2>
+
+        <div class="d-flex flex-column gap-2">
+          {% for k, v in aging_buckets.items %}
+            <div class="d-flex justify-content-between">
+              <div class="muted">{{ k }}</div>
+              <div class="fw-semibold">{{ v }}</div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="small muted mt-3">
+          *Aging računa koliko dana ticket nije mijenjan (updated_at).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BY AGENT -->
+  <div class="col-12 col-lg-6">
+    <div class="card app-card">
+      <div class="card-body p-4">
+        <h2 class="h6 mb-3">Po agentu</h2>
+
+        <div class="table-responsive">
+          <table class="table table-sm mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th class="text-end">Open</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in by_agent %}
+                <tr>
+                  <td class="muted">
+                    {% if r.assigned_to__username %}
+                      {{ r.assigned_to__username }}
+                    {% else %}
+                      (ne-dodijeljeno)
+                    {% endif %}
+                  </td>
+                  <td class="text-end fw-semibold">{{ r.cnt }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="2" class="muted">Nema open ticketa.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- OLDEST -->
+  <div class="col-12">
+    <div class="card app-card">
+      <div class="card-body p-4">
+        <h2 class="h6 mb-3">Najstariji (po updated_at)</h2>
+
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th style="width:90px;">#</th>
+                <th>Naslov</th>
+                <th style="width:170px;">Status</th>
+                <th style="width:170px;">Dodijeljeno</th>
+                <th style="width:220px;">Ažurirano</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in oldest %}
+                <tr onclick="window.location='/ticket/{{ t.id }}/'" style="cursor:pointer;">
+                  <td class="fw-semibold">#{{ t.id }}</td>
+                  <td>{{ t.title }}</td>
+                  <td><span class="badge text-bg-secondary">{{ t.get_status_display }}</span></td>
+                  <td class="muted">{% if t.assigned_to %}{{ t.assigned_to.username }}{% else %}-{% endif %}</td>
+                  <td class="muted">{{ t.updated_at|date:"d.m.Y H:i" }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="muted">Nema open ticketa.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
